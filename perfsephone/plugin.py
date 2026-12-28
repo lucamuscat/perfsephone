@@ -21,7 +21,6 @@ from typing import (
 )
 
 import pytest
-from _pytest.config import Notset
 
 from perfsephone import (
     Category,
@@ -197,18 +196,15 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    option: Union[Path, Notset] = config.getoption(PERFETTO_ARG_NAME)
-    trace_level: TraceLevel = (
-        TraceLevel.OUTLINE if config.getoption(TRACE_LEVEL_ARG_NAME) else TraceLevel.FULL
-    )
-
-    if isinstance(option, Notset) or option is None:
+    output_path: Optional[Path] = config.getoption(PERFETTO_ARG_NAME)
+    if output_path is None:
         return
 
-    if isinstance(trace_level, Notset):
-        trace_level = TraceLevel.FULL
-
-    if isinstance(option, Path) and option.is_dir():
+    if output_path.is_dir():
         raise ValueError("The provided path must not be a directory")
 
-    config.pluginmanager.register(PytestPerfettoPlugin(output_path=option, trace_level=trace_level))
+    trace_level = TraceLevel.OUTLINE if config.getoption(TRACE_LEVEL_ARG_NAME) else TraceLevel.FULL
+
+    config.pluginmanager.register(
+        PytestPerfettoPlugin(output_path=output_path, trace_level=trace_level)
+    )
